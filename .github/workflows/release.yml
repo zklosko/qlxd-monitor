@@ -1,0 +1,90 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: linux-amd64
+            goos: linux
+            goarch: amd64
+            binary: qlxd-monitor-amd64
+          - target: linux-arm64
+            goos: linux
+            goarch: arm64
+            binary: qlxd-monitor-arm64
+
+          - target: windows-gui
+            goos: windows
+            goarch: amd64
+            binary: qlxd-monitor-gui.exe
+            tags: gui
+            ldflags: "-H windowsgui"
+          - target: windows-headless
+            goos: windows
+            goarch: amd64
+            binary: qlxd-monitor.exe
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: 0
+        run: |
+          tags="${{ matrix.tags }}"
+          ldflags="${{ matrix.ldflags }}"
+          args=()
+          if [ -n "$tags" ]; then
+            args+=("-tags" "$tags")
+          fi
+          if [ -n "$ldflags" ]; then
+            args+=("-ldflags" "$ldflags")
+          fi
+          go build "${args[@]}" -o "${{ matrix.binary }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ matrix.binary }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum * > checksums.txt
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

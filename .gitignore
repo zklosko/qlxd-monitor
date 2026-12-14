@@ -1,3 +1,5 @@
-*.json
+state.json
+config.json
 *.log
 *.exe
+qlxd-monitor*
