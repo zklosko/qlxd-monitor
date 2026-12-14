@@ -56,4 +56,8 @@ The headless builds include a REST API for checking status, manually triggering 
 
 ### Docker (amd64 only)
 
-Pull and run the image with `docker run -v ./some-dir:/qlxd --name qlxd-monitor ghcr.io/zklosko/qlxd-monitor:latest`. The config file is generated at `/qlxd/config.json` and can be edited by attaching to the container and using vi (included in the image) or editing the mounted file; both require a container restart afterwards. The Docker image includes the REST API mentioned above.
+Pull and run the image with 
+
+```docker run -v ./some-dir:/qlxd --name qlxd-monitor ghcr.io/zklosko/qlxd-monitor:latest```
+
+The config file is generated at `/qlxd/config.json` and can be edited by attaching to the container and using vi (included in the image) or editing the mounted file; both require a container restart afterwards. The Docker image includes the REST API mentioned above.
